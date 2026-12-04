@@ -15,12 +15,29 @@
 //     $54,759. A dead-cat bounce to that retracement is the base case:
 //     $54,100. The call breaks if BTC loses $50,700 again.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+const TARGET_PRICE = "$54,100";
+const TARGET_HOUR = "21:00 WIB, 5 Dec 2026";
+
 const ENTRY =
-  "BTC $54,100 at 21:00 WIB, 5 Dec 2026. After the quantum-warning flush to $50,730 (-12% in a day, daily RSI 19), a dead-cat bounce to the 38% retracement of the $59.5k-$50.7k drop is the base case. Wrong if BTC loses $50,700 again.";
+  `BTC ${TARGET_PRICE} at ${TARGET_HOUR}. After the quantum-warning flush to $50,730 (-12% in a day, daily RSI 19), a dead-cat bounce to the 38% retracement of the $59.5k-$50.7k drop is the base case. Wrong if BTC loses $50,700 again.`;
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? process.env.OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), ENTRY, "utf8");
+const entryPath = join(outDir, "entry.txt");
+writeFileSync(entryPath, ENTRY, "utf8");
+
+// Validate what was written: read it back and check length, encoding,
+// and that it still carries the price call and the target hour.
+const written = readFileSync(entryPath, "utf8");
+const valid =
+  written.length >= 1 &&
+  written.length <= 280 &&
+  written.includes("$54,100") &&
+  written.includes("21:00 WIB, 5 Dec 2026");
+if (!valid) {
+  console.error(`Invalid entry.txt (length ${written.length})`);
+  process.exit(1);
+}
